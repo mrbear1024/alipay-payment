@@ -1,0 +1,48 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  CLOSED
+}
+
+model PaymentLink {
+  id          String   @id @default(cuid())
+  title       String
+  description String?  @db.Text
+  amount      Decimal  @db.Decimal(10, 2)
+  formFields  Json
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  records PaymentRecord[]
+
+  @@map("payment_links")
+}
+
+model PaymentRecord {
+  id         String        @id @default(cuid())
+  linkId     String
+  outTradeNo String        @unique
+  tradeNo    String?
+  amount     Decimal       @db.Decimal(10, 2)
+  status     PaymentStatus @default(PENDING)
+  userInfo   Json
+  createdAt  DateTime      @default(now())
+  paidAt     DateTime?
+
+  link PaymentLink @relation(fields: [linkId], references: [id])
+
+  @@index([linkId])
+  @@index([outTradeNo])
+  @@map("payment_records")
+}
